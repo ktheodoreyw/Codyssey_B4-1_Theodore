@@ -1,0 +1,2 @@
+* * * * * /home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1
+30 0 * * * /home/agent-admin/agent-app/bin/log_retention.sh 2>&1 | logger -t log_retention

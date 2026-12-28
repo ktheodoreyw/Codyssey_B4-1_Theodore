@@ -1,0 +1,26 @@
+# 3-2 키 파일 생성 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 키 값과 파일명(secret.key)은 과제 문서와 같다. 키 값은 과제에서 준 시험용 문자열이다.
+
+## 생성 전 (빈 폴더)
+labadmin@<pc>:~$ sudo ls -la /home/agent-admin/agent-app/api_keys
+total 8
+drwxrws---+ 2 agent-admin agent-core   4096 Dec 28 08:17 .
+drwxr-x---  5 agent-admin agent-common 4096 Dec 28 08:17 ..
+
+## 생성
+labadmin@<pc>:~$ echo 'agent_api_key_test' | sudo -u agent-admin tee /home/agent-admin/agent-app/api_keys/secret.key
+agent_api_key_test
+
+## 권한과 내용 (그룹 agent-core와 660 권한은 2-3의 setgid와 기본 ACL이 적용된 결과)
+labadmin@<pc>:~$ sudo ls -l /home/agent-admin/agent-app/api_keys
+sudo cat /home/agent-admin/agent-app/api_keys/secret.key
+total 4
+-rw-rw----+ 1 agent-admin agent-core 19 Dec 28 16:34 secret.key
+agent_api_key_test
+
+## 읽기 시험: agent-dev는 성공, agent-test는 거부되어야 정상
+labadmin@<pc>:~$ sudo -u agent-dev cat /home/agent-admin/agent-app/api_keys/secret.key
+sudo -u agent-test cat /home/agent-admin/agent-app/api_keys/secret.key
+agent_api_key_test
+cat: /home/agent-admin/agent-app/api_keys/secret.key: Permission denied

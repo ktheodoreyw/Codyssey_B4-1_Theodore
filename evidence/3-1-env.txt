@@ -1,0 +1,36 @@
+# 3-1 환경 변수 5개 설정 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# AGENT_KEY_PATH는 과제 문서($AGENT_HOME/api_keys/secret.key)와 달리 폴더를 가리킨다.
+# 제공된 앱이 폴더를 요구하기 때문이며, 문서 값의 실패 화면은 3-3 증거에 둔다.
+
+## 설정 전 (출력 없음)
+labadmin@<pc>:~$ sudo -iu agent-admin env | grep '^AGENT_'
+
+## 로그인 파일에 추가 (tee가 추가한 내용을 화면에도 출력한다)
+labadmin@<pc>:~$ sudo -u agent-admin tee -a /home/agent-admin/.profile <<'EOF'
+
+# Codyssey B4-1 agent-app
+export AGENT_HOME=/home/agent-admin/agent-app
+export AGENT_PORT=15034
+export AGENT_UPLOAD_DIR="$AGENT_HOME/upload_files"
+export AGENT_KEY_PATH="$AGENT_HOME/api_keys"
+export AGENT_LOG_DIR=/var/log/agent-app
+EOF
+
+# Codyssey B4-1 agent-app
+export AGENT_HOME=/home/agent-admin/agent-app
+export AGENT_PORT=15034
+export AGENT_UPLOAD_DIR="$AGENT_HOME/upload_files"
+export AGENT_KEY_PATH="$AGENT_HOME/api_keys"
+export AGENT_LOG_DIR=/var/log/agent-app
+
+## 설정 후: agent-admin으로 새로 로그인한 상태
+labadmin@<pc>:~$ sudo -iu agent-admin env | grep '^AGENT_' | sort
+AGENT_HOME=/home/agent-admin/agent-app
+AGENT_KEY_PATH=/home/agent-admin/agent-app/api_keys
+AGENT_LOG_DIR=/var/log/agent-app
+AGENT_PORT=15034
+AGENT_UPLOAD_DIR=/home/agent-admin/agent-app/upload_files
+
+## 다른 계정(labadmin)에는 없음 (출력 없음)
+labadmin@<pc>:~$ env | grep '^AGENT_'

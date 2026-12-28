@@ -1,0 +1,61 @@
+# 7-1 (보너스 2) 7일 지난 로그를 아카이브로 옮겨 압축 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# demo-로 시작하는 파일은 날짜만 과거로 바꾼 시험용이다. 진짜 로그는 건드리지 않았다.
+
+## 스크립트 위치, 소유자, 권한
+labadmin@<pc>:~$ sudo ls -l /home/agent-admin/agent-app/bin
+total 12
+-rwxr-x--- 1 agent-dev agent-core 1955 Dec 28 17:41 log_retention.sh
+-rwxr-x--- 1 agent-dev agent-core 3080 Dec 28 17:11 monitor.sh
+-rwxr-x--- 1 agent-dev agent-core 2195 Dec 28 17:36 report.sh
+
+## 아카이브 폴더 권한 (ls -ld로 따로 확인)
+drwxrws--- 2 agent-admin agent-core 4096 Dec 28 17:41 /var/log/monitor/agent-app/archive
+
+## 6일, 7일, 8일 된 시험 파일 만들기
+labadmin@<pc>:~$ for n in 6 7 8; do
+  echo "demo day $n" | sudo -u agent-admin tee /var/log/agent-app/demo-day$n.log >/dev/null
+  sudo -u agent-admin touch -d "$n days ago" /var/log/agent-app/demo-day$n.log
+done
+
+## 실행 전, 실행, 실행 후: 7일과 8일은 옮겨지고 6일은 남음
+labadmin@<pc>:~$ sudo ls -l /var/log/agent-app /var/log/monitor/agent-app/archive
+sudo -u agent-admin /home/agent-admin/agent-app/bin/log_retention.sh; echo "exit=$?"
+sudo ls -l /var/log/agent-app /var/log/monitor/agent-app/archive
+/var/log/agent-app:
+total 192
+-rw-rw----+ 1 agent-admin agent-core 170647 Dec 28 17:41 agent_app.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 22 17:41 demo-day6.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 21 17:41 demo-day7.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 20 17:41 demo-day8.log
+-rw-rw----+ 1 agent-admin agent-core   1071 Dec 28 17:41 monitor.log
+-rw-rw----+ 1 agent-admin agent-core    194 Dec 28 17:22 monitor_error.log
+
+/var/log/monitor/agent-app/archive:
+total 0
+find: Failed to restore initial working directory: /home/labadmin: Permission denied
+[ARCHIVE] /var/log/agent-app/demo-day7.log -> /var/log/monitor/agent-app/archive/demo-day7-20261221-174139.log.gz
+[ARCHIVE] /var/log/agent-app/demo-day8.log -> /var/log/monitor/agent-app/archive/demo-day8-20261220-174139.log.gz
+find: Failed to restore initial working directory: /home/labadmin: Permission denied
+find: Failed to restore initial working directory: /home/labadmin: Permission denied
+[INFO] archived: 2, deleted: 0
+exit=0
+/var/log/agent-app:
+total 184
+-rw-rw----+ 1 agent-admin agent-core 170647 Dec 28 17:41 agent_app.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 22 17:41 demo-day6.log
+-rw-rw----+ 1 agent-admin agent-core   1071 Dec 28 17:41 monitor.log
+-rw-rw----+ 1 agent-admin agent-core    194 Dec 28 17:22 monitor_error.log
+
+/var/log/monitor/agent-app/archive:
+total 8
+-rw-rw---- 1 agent-admin agent-core 61 Dec 21 17:41 demo-day7-20261221-174139.log.gz
+-rw-rw---- 1 agent-admin agent-core 61 Dec 20 17:41 demo-day8-20261220-174139.log.gz
+
+## 압축된 내용이 원본과 같음
+labadmin@<pc>:~$ sudo sh -c 'zcat /var/log/monitor/agent-app/archive/demo-day7-*.gz'
+demo day 7
+
+# find 경고 세 줄: 이동과 압축 결과에는 영향이 없다.
+# 원인은 명령을 실행한 위치(/home/labadmin)를 agent-admin이 볼 수 없는 것이다.
+# find는 끝날 때 시작한 폴더로 돌아가려 한다. 7-2에서 스크립트에 cd / 한 줄을 넣어 고친다.

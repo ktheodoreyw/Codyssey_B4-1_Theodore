@@ -1,0 +1,54 @@
+# 4-4 자원 수집과 임계값 경고 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 임계값: CPU 20%, MEM 10%, DISK_USED 80% (과제 지정). 넘으면 경고만 출력하고 exit 0으로 끝난다.
+
+## 평소 상태 (작성자 agent-dev로 실행)
+labadmin@<pc>:~$ sudo -u agent-dev /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+Checking firewall (ufw)... [OK]
+
+[RESOURCE MONITORING]
+CPU Usage : 3.9%
+MEM Usage : 14.3%
+DISK Used : 1%
+
+[WARNING] MEM threshold exceeded (14.3% > 10%)
+exit=0
+
+## 다른 도구로 비교 (앱이 부하를 오르내리며 바꾸므로 재는 순간에 따라 조금 다르다)
+labadmin@<pc>:~$ free -m
+df -h /
+top -bn2 -d1 | grep '%Cpu' | tail -1
+               total        used        free      shared  buff/cache   available
+Mem:            3842         433        3224           3         184        3266
+Swap:           1024           0        1024
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G  1.6G  955G   1% /
+%Cpu(s):  0.0 us,  0.0 sy,  0.0 ni,100.0 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+
+## CPU 부하를 준 상태 (yes 3개, 20초)
+labadmin@<pc>:~$ for i in 1 2 3; do timeout 20 yes >/dev/null & done
+sleep 1
+sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+[1] 6107
+[2] 6108
+[3] 6109
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+Checking firewall (ufw)... [OK]
+
+[RESOURCE MONITORING]
+CPU Usage : 42.7%
+MEM Usage : 20.2%
+DISK Used : 1%
+
+[WARNING] CPU threshold exceeded (42.7% > 20%)
+[WARNING] MEM threshold exceeded (20.2% > 10%)
+exit=0

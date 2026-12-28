@@ -1,0 +1,44 @@
+# 7-3 (보너스 2) 예외 상황에서 안전하게 종료 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 진짜 폴더를 지우거나 권한을 바꾸지 않으려고, 환경 변수로 아카이브 위치만 한 번씩 바꿔 실행했다.
+
+## 대상 0개
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/log_retention.sh; echo "exit=$?"
+[INFO] archived: 0, deleted: 0
+exit=0
+
+## 옮길 대상(9일 된 시험 파일)을 만든 뒤, 폴더가 없을 때와 쓰기 권한이 없을 때
+labadmin@<pc>:~$ echo "demo day 9" | sudo -u agent-admin tee /var/log/agent-app/demo-day9.log >/dev/null
+sudo -u agent-admin touch -d "9 days ago" /var/log/agent-app/demo-day9.log
+labadmin@<pc>:~$ sudo -u agent-admin env ARCHIVE_DIR=/var/log/monitor/agent-app/none /home/agent-admin/agent-app/bin/log_retention.sh; echo "exit=$?"
+sudo -u agent-admin env ARCHIVE_DIR=/var/log/monitor/agent-app /home/agent-admin/agent-app/bin/log_retention.sh; echo "exit=$?"
+[WARNING] directory not found or not accessible: /var/log/monitor/agent-app/none
+exit=0
+[WARNING] no permission: /var/log/monitor/agent-app
+exit=0
+
+## 두 경고 뒤에도 대상 파일(demo-day9.log)은 그대로 남음
+labadmin@<pc>:~$ sudo ls -l /var/log/agent-app
+total 204
+-rw-rw----+ 1 agent-admin agent-core 185596 Dec 28 17:46 agent_app.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 22 17:41 demo-day6.log
+-rw-rw----+ 1 agent-admin agent-core     11 Dec 19 17:46 demo-day9.log
+-rw-rw----+ 1 agent-admin agent-core   1386 Dec 28 17:46 monitor.log
+-rw-rw----+ 1 agent-admin agent-core    194 Dec 28 17:22 monitor_error.log
+
+## 시험 파일 정리: demo- 파일 다섯 개만 삭제, 진짜 로그 세 개는 그대로
+labadmin@<pc>:~$ sudo find /var/log/agent-app /var/log/monitor/agent-app/archive -name 'demo-*' -print -delete
+sudo ls -l /var/log/agent-app /var/log/monitor/agent-app/archive
+/var/log/agent-app/demo-day6.log
+/var/log/agent-app/demo-day9.log
+/var/log/monitor/agent-app/archive/demo-day8-20261220-174139.log.gz
+/var/log/monitor/agent-app/archive/demo-old29.log.gz
+/var/log/monitor/agent-app/archive/demo-day7-20261221-174139.log.gz
+/var/log/agent-app:
+total 196
+-rw-rw----+ 1 agent-admin agent-core 185818 Dec 28 17:47 agent_app.log
+-rw-rw----+ 1 agent-admin agent-core   1386 Dec 28 17:46 monitor.log
+-rw-rw----+ 1 agent-admin agent-core    194 Dec 28 17:22 monitor_error.log
+
+/var/log/monitor/agent-app/archive:
+total 0

@@ -1,0 +1,24 @@
+# 4-1 monitor.sh의 위치, 소유자, 권한 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다. 파일 내용은 4-2부터 단계별로 덧붙인다.
+# 작성자(agent-dev)와 실행자(agent-admin)를 나누었다.
+
+## 작성 직후와 권한 적용 후 (경로: $AGENT_HOME/bin/monitor.sh)
+labadmin@<pc>:~$ sudo ls -l /home/agent-admin/agent-app/bin
+sudo -u agent-dev chgrp agent-core /home/agent-admin/agent-app/bin/monitor.sh
+sudo -u agent-dev chmod 750 /home/agent-admin/agent-app/bin/monitor.sh
+sudo ls -l /home/agent-admin/agent-app/bin
+total 4
+-rw-rw-r-- 1 agent-dev agent-dev 512 Dec 28 16:49 monitor.sh
+total 4
+-rwxr-x--- 1 agent-dev agent-core 512 Dec 28 16:49 monitor.sh
+
+## 역할 시험: agent-admin은 실행만 가능, agent-test는 실행도 불가
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh
+echo '# test' | sudo -u agent-admin tee -a /home/agent-admin/agent-app/bin/monitor.sh
+sudo -u agent-test bash /home/agent-admin/agent-app/bin/monitor.sh
+====== SYSTEM MONITOR RESULT ======
+tee: /home/agent-admin/agent-app/bin/monitor.sh: Permission denied
+# test
+bash: /home/agent-admin/agent-app/bin/monitor.sh: Permission denied
+
+("# test"는 tee가 화면에 출력한 것이며, 파일에는 기록되지 않았다)

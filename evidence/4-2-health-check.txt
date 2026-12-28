@@ -1,0 +1,49 @@
+# 4-2 프로세스·포트 점검과 비정상일 때의 종료 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 정상
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5159)
+Checking port 15034... [OK]
+exit=0
+
+## 비정상 1: 포트가 열려 있지 않음 (아무도 쓰지 않는 15999를 점검하게 함)
+labadmin@<pc>:~$ sudo -u agent-admin env AGENT_PORT=15999 /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5159)
+[ERROR] port 15999 not listening (PID:5159)
+exit=1
+
+## 비정상 2: 프로세스가 없음 (앱을 실제로 종료함)
+labadmin@<pc>:~$ sudo -u agent-admin pkill -n -x agent-app-linux
+sleep 2
+sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+[ERROR] process 'agent-app-linux' not running
+exit=1
+
+## 오류 기록
+labadmin@<pc>:~$ sudo cat /var/log/agent-app/monitor_error.log
+[2026-12-28 16:52:07] ERROR port 15999 not listening (PID:5159)
+[2026-12-28 16:52:53] ERROR process 'agent-app-linux' not running
+
+## 복구: 앱을 다시 켠 뒤 (PID가 새 번호로 바뀜)
+agent-admin@<pc>:~$ cd "$AGENT_HOME"
+nohup ./agent-app-linux-x86 >/dev/null 2>&1 </dev/null &
+[1] 5389
+agent-admin@<pc>:~/agent-app$ exit
+logout
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+exit=0

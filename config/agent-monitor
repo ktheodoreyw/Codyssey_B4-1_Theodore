@@ -1,0 +1,1 @@
+%agent-core ALL=(root) NOPASSWD: /usr/sbin/ufw status

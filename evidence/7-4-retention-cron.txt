@@ -1,0 +1,23 @@
+# 7-4 (보너스 2) log_retention.sh를 매일 0시 30분 실행으로 cron에 등록 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 화면 출력은 버리지 않고 logger로 시스템 로그(/var/log/syslog)에 남긴다.
+
+## 등록과 확인 (crontab -는 목록 전체를 바꾸므로 두 줄을 함께 적음)
+labadmin@<pc>:~$ sudo -u agent-admin crontab - <<'EOF'
+* * * * * /home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1
+30 0 * * * /home/agent-admin/agent-app/bin/log_retention.sh 2>&1 | logger -t log_retention
+EOF
+labadmin@<pc>:~$ sudo -u agent-admin crontab -l
+* * * * * /home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1
+30 0 * * * /home/agent-admin/agent-app/bin/log_retention.sh 2>&1 | logger -t log_retention
+
+## 등록된 줄의 명령 부분을 꺼내, cron과 비슷한 빈 환경에서 직접 실행 (0시 30분의 자동 실행 기록은 아님)
+labadmin@<pc>:~$ line=$(sudo -u agent-admin crontab -l | sed -n 's/^30 0 \* \* \* //p')
+echo "$line"
+sudo -u agent-admin env -i HOME=/home/agent-admin PATH=/usr/bin:/bin /bin/sh -c "$line"; echo "exit=$?"
+/home/agent-admin/agent-app/bin/log_retention.sh 2>&1 | logger -t log_retention
+exit=0
+
+## 시스템 로그에 남은 결과
+labadmin@<pc>:~$ grep ' log_retention: ' /var/log/syslog | tail -n 3
+Dec 28 17:52:44 <pc> log_retention: [INFO] archived: 0, deleted: 0

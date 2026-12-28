@@ -1,0 +1,7 @@
+# 제공된 앱과 작업용 지침은 제출하지 않는다
+/agent-app/
+/GUIDE.md
+
+# 실수로 들어오지 않게 막는 비밀 파일
+secret.key
+codyssey_b4_1*

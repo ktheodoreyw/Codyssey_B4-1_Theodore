@@ -1,0 +1,78 @@
+# 2-4 agent-admin에 SSH 키 등록과 접속 확인 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>, Windows 계정 이름은 <user>로 가렸다.
+# 여러 줄을 한 번에 붙여 넣은 곳은 명령 뒤에 출력이 이어서 나온다.
+# 개인키는 제출물에 넣지 않는다. 아래에는 공개키의 지문만 있다.
+
+## 1. 첫 시도 실패
+labadmin@<pc>:~$ sudo ls -la /home/agent-admin/.ssh
+ls: cannot access '/home/agent-admin/.ssh': No such file or directory
+labadmin@<pc>:~$ sudo mkdir /home/agent-admin/.ssh
+sudo cp /mnt/c/Users/*/.ssh/codyssey_b4_1.pub /home/agent-admin/.ssh/authorized_keys
+cp: cannot stat '/mnt/c/Users/*/.ssh/codyssey_b4_1.pub': No such file or directory
+labadmin@<pc>:~$ sudo chown -R agent-admin:agent-admin /home/agent-admin/.ssh
+sudo chmod 700 /home/agent-admin/.ssh
+sudo chmod 600 /home/agent-admin/.ssh/authorized_keys
+chmod: cannot access '/home/agent-admin/.ssh/authorized_keys': No such file or directory
+labadmin@<pc>:~$ ssh -p 20022 -i "$env:USERPROFILE\.ssh\codyssey_b4_1" agent-admin@localhost 'whoami; echo $SSH_CONNECTION'
+Warning: Identity file :USERPROFILE\.ssh\codyssey_b4_1 not accessible: No such file or directory.
+agent-admin@localhost: Permission denied (publickey).
+(같은 탭에서 이어서 한 root 접속도 같은 경고와 함께 거부됐다)
+
+원인: 키를 아직 만들지 않아 등록할 공개키가 없었다. 접속 명령도 Windows가 아닌 Linux 탭에서
+      실행했다. $env:USERPROFILE은 PowerShell 문법이라 Bash에서는 경로가 깨진다.
+해결: Windows PowerShell에서 키를 먼저 만들고, 등록은 Linux 탭에서 다시 했다.
+
+## 2. 키 생성 (Windows PowerShell, 암호 있는 키)
+PS> ssh-keygen -t ed25519 -f "$env:USERPROFILE\.ssh\codyssey_b4_1" -C codyssey-b4-1
+Generating public/private ed25519 key pair.
+Enter passphrase (empty for no passphrase):
+Enter same passphrase again:
+Your identification has been saved in C:\Users\<user>\.ssh\codyssey_b4_1
+Your public key has been saved in C:\Users\<user>\.ssh\codyssey_b4_1.pub
+The key fingerprint is:
+SHA256:up3JXqzje8OEVeJfRAwfVetv7c3TaIdWVsCRtsnEZsg codyssey-b4-1
+(randomart 그림은 뺐다)
+
+## 3. 공개키 등록 (서버)
+labadmin@<pc>:~$ sudo cp /mnt/c/Users/*/.ssh/codyssey_b4_1.pub /home/agent-admin/.ssh/authorized_keys
+sudo chown agent-admin:agent-admin /home/agent-admin/.ssh/authorized_keys
+sudo chmod 600 /home/agent-admin/.ssh/authorized_keys
+labadmin@<pc>:~$ sudo ls -la /home/agent-admin/.ssh
+sudo ssh-keygen -lf /home/agent-admin/.ssh/authorized_keys
+total 12
+drwx------  2 agent-admin agent-admin 4096 Dec 28 15:45 .
+drwxr-x---+ 4 agent-admin agent-admin 4096 Dec 28 15:36 ..
+-rw-------  1 agent-admin agent-admin   96 Dec 28 15:45 authorized_keys
+ (ED25519):up3JXqzje8OEVeJfRAwfVetv7c3TaIdWVsCRtsnEZsg codyssey-b4-1
+
+원인: 마지막 줄 앞부분이 깨져 보인다. Windows에서 만든 파일이라 줄 끝에 \r이 남아,
+      뒤의 " (ED25519)"가 줄 맨 앞의 "256 SHA256"을 덮어썼다.
+해결: 줄 끝의 \r을 지웠다 (96바이트 -> 95바이트).
+
+labadmin@<pc>:~$ sudo sed -i 's/\r$//' /home/agent-admin/.ssh/authorized_keys
+labadmin@<pc>:~$ sudo ls -la /home/agent-admin/.ssh
+sudo ssh-keygen -lf /home/agent-admin/.ssh/authorized_keys
+total 12
+drwx------  2 agent-admin agent-admin 4096 Dec 28 15:47 .
+drwxr-x---+ 4 agent-admin agent-admin 4096 Dec 28 15:36 ..
+-rw-------  1 agent-admin agent-admin   95 Dec 28 15:47 authorized_keys
+256 SHA256:up3JXqzje8OEVeJfRAwfVetv7c3TaIdWVsCRtsnEZsg codyssey-b4-1 (ED25519)
+
+## 4. 접속 시험 (Windows PowerShell): agent-admin은 성공, root는 거부
+PS> ssh -p 20022 -i "$env:USERPROFILE\.ssh\codyssey_b4_1" agent-admin@localhost 'whoami; echo $SSH_CONNECTION'
+The authenticity of host '[localhost]:20022 ([::1]:20022)' can't be established.
+ED25519 key fingerprint is SHA256:7IpoOezmZyyipvn9mnde3DNcVIcsMaTHhTZ55Rzu1vw.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '[localhost]:20022' (ED25519) to the list of known hosts.
+Enter passphrase for key 'C:\Users\<user>\.ssh\codyssey_b4_1':
+agent-admin
+::1 53136 ::1 20022
+PS> ssh -p 20022 -i "$env:USERPROFILE\.ssh\codyssey_b4_1" root@localhost
+root@localhost: Permission denied (publickey).
+
+## 5. 같은 시각의 서버 기록 (/var/log/auth.log)
+Dec 28 15:49:42 <pc> sshd[4661]: Accepted publickey for agent-admin from ::1 port 53136 ssh2: ED25519 SHA256:up3JXqzje8OEVeJfRAwfVetv7c3TaIdWVsCRtsnEZsg
+Dec 28 15:49:42 <pc> sshd[4661]: pam_unix(sshd:session): session opened for user agent-admin(uid=1001) by (uid=0)
+Dec 28 15:49:44 <pc> sshd[4661]: pam_unix(sshd:session): session closed for user agent-admin
+Dec 28 15:49:54 <pc> sshd[4726]: Connection closed by authenticating user root ::1 port 50128 [preauth]

@@ -1,0 +1,34 @@
+# 2-1 계정 3개와 그룹 2개 생성 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 여러 줄을 한 번에 붙여 넣은 곳은 명령 뒤에 출력이 이어서 나온다.
+
+## 생성 전
+labadmin@<pc>:~$ id agent-admin
+id: ‘agent-admin’: no such user
+
+## 그룹 생성
+labadmin@<pc>:~$ sudo -v
+labadmin@<pc>:~$ sudo groupadd agent-common
+sudo groupadd agent-core
+
+## 계정 생성
+labadmin@<pc>:~$ sudo useradd -m -s /bin/bash -G agent-common,agent-core agent-admin
+sudo useradd -m -s /bin/bash -G agent-common,agent-core agent-dev
+sudo useradd -m -s /bin/bash -G agent-common agent-test
+
+## 생성 후: 계정별 소속 그룹 (agent-test에는 agent-core가 없다)
+labadmin@<pc>:~$ id agent-admin
+id agent-dev
+id agent-test
+uid=1001(agent-admin) gid=1003(agent-admin) groups=1003(agent-admin),1001(agent-common),1002(agent-core)
+uid=1002(agent-dev) gid=1004(agent-dev) groups=1004(agent-dev),1001(agent-common),1002(agent-core)
+uid=1003(agent-test) gid=1005(agent-test) groups=1005(agent-test),1001(agent-common)
+
+## 생성 후: 그룹 구성원과 홈 디렉토리 권한(750)
+labadmin@<pc>:~$ getent group agent-common agent-core
+ls -ld /home/agent-*
+agent-common:x:1001:agent-admin,agent-dev,agent-test
+agent-core:x:1002:agent-admin,agent-dev
+drwxr-x--- 2 agent-admin agent-admin 4096 Dec 28 08:12 /home/agent-admin
+drwxr-x--- 2 agent-dev   agent-dev   4096 Dec 28 08:12 /home/agent-dev
+drwxr-x--- 2 agent-test  agent-test  4096 Dec 28 08:12 /home/agent-test

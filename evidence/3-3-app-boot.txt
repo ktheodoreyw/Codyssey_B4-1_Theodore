@@ -1,0 +1,107 @@
+# 3-3 앱 실행과 Boot Sequence (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>, Windows 계정 이름은 <user>로 가렸다.
+# 로그인 안내문과, 성공한 실행의 중간 부하 로그는 뺐다(뺀 곳을 표시함). 실패 출력은 전부 실었다.
+# 과제 문서는 2026-12-28 05:28에 수정되어 키 파일명이 t_secret.key에서 secret.key로 바뀌었다.
+# 실패 1과 2는 수정 전 문서의 값으로 실행한 기록이다. 명령과 출력은 고치지 않았다.
+
+## 앱 복사 (서버의 sudo 기록)
+COMMAND=/usr/bin/install -m 750 -o agent-admin -g agent-core /mnt/c/Users/<user>/Desktop/Codyssey/B4-1/agent-app/agent-app-linux-x86 /home/agent-admin/agent-app/
+
+## 앱 파일 확인 (agent-admin으로 전환한 상태)
+agent-admin@<pc>:~$ cd "$AGENT_HOME"
+ls -l
+total 6360
+-rwxr-x---  1 agent-admin agent-core   6498144 Dec 28 16:38 agent-app-linux-x86
+drwxrws---+ 2 agent-admin agent-core      4096 Dec 28 16:34 api_keys
+drwxr-x---  2 agent-dev   agent-core      4096 Dec 28 08:17 bin
+drwxrws---+ 2 agent-admin agent-common    4096 Dec 28 15:29 upload_files
+
+## [실패 1] 수정 전 문서의 키 경로(파일까지 적은 값)로 실행
+agent-admin@<pc>:~/agent-app$ AGENT_KEY_PATH="$AGENT_HOME/api_keys/t_secret.key" ./agent-app-linux-x86
+>>> Starting Agent Boot Sequence...
+[1/5] Checking User Account               [OK]
+   ... Running as service user 'agent-admin' (uid=1001)
+[2/5] Verifying Environment Variables     [FAIL]
+   >>> Key Path Mismatch. Expected: /home/agent-admin/agent-app/api_keys
+[3/5] Checking Required Files             [FAIL]
+   >>> Skipped due to previous critical failure.
+[4/5] Checking Port Availability          [FAIL]
+   >>> Skipped due to previous critical failure.
+[5/5] Verifying Log Permission            [FAIL]
+   >>> Skipped due to previous critical failure.
+--------------------------------------------------
+System Boot Failed. Process Terminated.
+
+원인: 앱은 AGENT_KEY_PATH에 파일이 아니라 폴더 경로를 요구한다.
+해결: AGENT_KEY_PATH=$AGENT_HOME/api_keys
+
+## [실패 2] 수정 전 문서의 키 파일 이름(t_secret.key)으로 실행 (이름을 잠시 바꿨다가 되돌림)
+agent-admin@<pc>:~/agent-app$ mv api_keys/secret.key api_keys/t_secret.key
+./agent-app-linux-x86
+mv api_keys/t_secret.key api_keys/secret.key
+>>> Starting Agent Boot Sequence...
+[1/5] Checking User Account               [OK]
+   ... Running as service user 'agent-admin' (uid=1001)
+[2/5] Verifying Environment Variables     [OK]
+   ... All required Envs correct
+[3/5] Checking Required Files             [FAIL]
+   >>> Missing File: secret.key
+   >>>    (Expected location: /home/agent-admin/agent-app/api_keys/secret.key)
+[4/5] Checking Port Availability          [FAIL]
+   >>> Skipped due to previous critical failure.
+[5/5] Verifying Log Permission            [FAIL]
+   >>> Skipped due to previous critical failure.
+--------------------------------------------------
+System Boot Failed. Process Terminated.
+
+원인: 앱이 찾는 파일 이름은 secret.key다.
+해결: 키 파일을 secret.key로 만들었다.
+
+## [성공] 설정한 값 그대로 실행, Ctrl+C로 종료
+agent-admin@<pc>:~/agent-app$ ./agent-app-linux-x86
+>>> Starting Agent Boot Sequence...
+[1/5] Checking User Account               [OK]
+   ... Running as service user 'agent-admin' (uid=1001)
+[2/5] Verifying Environment Variables     [OK]
+   ... All required Envs correct
+[3/5] Checking Required Files             [OK]
+   ... Verified 'secret.key' with correct key string.
+[4/5] Checking Port Availability          [OK]
+   ... Port 15034 is available.
+[5/5] Verifying Log Permission            [OK]
+   ... Log directory is writable: /var/log/agent-app
+------------------------------------------------------------
+All Boot Checks Passed!
+Agent READY
+2026-12-28 16:39:13,712 [INFO] [SafetyGuard] Process priority lowered (nice=10).
+2026-12-28 16:39:13,713 [INFO] Agent listening at port 15034
+2026-12-28 16:39:13,713 [INFO] === Agent Worker Started ===
+2026-12-28 16:39:13,713 [INFO]    > Cycle: 0 -> 256MB/Lv10 -> 0
+2026-12-28 16:39:13,714 [INFO] --- Step Info: Mode=UP, CPU Lv=1, Mem=0MB ---
+2026-12-28 16:39:13,748 [INFO] [Memory] Increasing... (+25 MB) Total: 25 MB
+2026-12-28 16:39:13,748 [INFO] [CPU] Occupy core for 1s (Level 1)
+(중간 부하 로그 생략)
+2026-12-28 16:40:40,264 [INFO] [CPU] Occupy core for 4s (Level 4)
+^C2026-12-28 16:40:41,541 [WARNING] Stop signal received. Terminating now...
+2026-12-28 16:40:41,542 [INFO] === Agent Shutdown. Releasing resources. ===
+2026-12-28 16:40:41,601 [INFO] User interrupted process. Shutting down gracefully...
+
+## [실패 3] 지금 문서의 키 경로($AGENT_HOME/api_keys/secret.key)로 실행 (문서 수정을 확인한 뒤 추가로 실행)
+agent-admin@<pc>:~$ cd "$AGENT_HOME"
+AGENT_KEY_PATH="$AGENT_HOME/api_keys/secret.key" ./agent-app-linux-x86
+>>> Starting Agent Boot Sequence...
+[1/5] Checking User Account               [OK]
+   ... Running as service user 'agent-admin' (uid=1001)
+[2/5] Verifying Environment Variables     [FAIL]
+   >>> Key Path Mismatch. Expected: /home/agent-admin/agent-app/api_keys
+[3/5] Checking Required Files             [FAIL]
+   >>> Skipped due to previous critical failure.
+[4/5] Checking Port Availability          [FAIL]
+   >>> Skipped due to previous critical failure.
+[5/5] Verifying Log Permission            [FAIL]
+   >>> Skipped due to previous critical failure.
+--------------------------------------------------
+System Boot Failed. Process Terminated.
+
+원인: 실패 1과 같다. 파일 이름은 문서와 앱이 같아졌지만, 앱은 여전히 폴더 경로를 요구한다.
+해결: AGENT_KEY_PATH=$AGENT_HOME/api_keys (위 [성공] 실행에 쓴 값)

@@ -1,0 +1,32 @@
+# 5-1 agent-admin의 crontab에 매분 실행 등록 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 등록 전
+labadmin@<pc>:~$ sudo -u agent-admin crontab -l
+no crontab for agent-admin
+
+## cron처럼 환경 변수가 없는 상태에서 먼저 실행 (스크립트 안의 기본값으로 동작)
+labadmin@<pc>:~$ sudo -u agent-admin env -i HOME=/home/agent-admin PATH=/usr/bin:/bin /bin/sh -c '/home/agent-admin/agent-app/bin/monitor.sh'; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+Checking firewall (ufw)... [OK]
+
+[RESOURCE MONITORING]
+CPU Usage : 1.4%
+MEM Usage : 20.2%
+DISK Used : 1%
+
+[WARNING] MEM threshold exceeded (20.2% > 10%)
+
+[INFO] Log appended: /var/log/agent-app/monitor.log
+exit=0
+
+## 등록과 확인
+labadmin@<pc>:~$ echo '* * * * * /home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1' | sudo -u agent-admin crontab -
+labadmin@<pc>:~$ sudo -u agent-admin crontab -l
+systemctl is-active cron
+* * * * * /home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1
+active

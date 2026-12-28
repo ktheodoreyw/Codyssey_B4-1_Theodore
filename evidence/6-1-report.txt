@@ -1,0 +1,35 @@
+# 6-1 (보너스 1) report.sh 전체 구간 통계 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 파일 위치, 소유자, 권한 (monitor.sh와 같음)
+labadmin@<pc>:~$ sudo ls -l /home/agent-admin/agent-app/bin
+total 8
+-rwxr-x--- 1 agent-dev agent-core 3080 Dec 28 17:11 monitor.sh
+-rwxr-x--- 1 agent-dev agent-core 2195 Dec 28 17:36 report.sh
+
+## 전체 구간 통계
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/report.sh; echo "exit=$?"
+====== STATISTICS REPORT ======
+[CPU]
+  Average : 3.5%
+  Maximum : 6.2% at 2026-12-28 17:22:33
+  Minimum : 1.4% at 2026-12-28 17:28:16
+[Memory]
+  Average : 20.2%
+  Maximum : 20.4% at 2026-12-28 17:29:02
+  Minimum : 20.0% at 2026-12-28 17:22:33
+[Disk]
+  Average : 1.0%
+  Maximum : 1.0% at 2026-12-28 17:22:32
+  Minimum : 1.0% at 2026-12-28 17:22:32
+[Samples]
+  Data Points: 12 samples
+  Period     : 2026-12-28 17:22:32 ~ 2026-12-28 17:36:02
+exit=0
+
+## 다른 명령으로 검산: 줄 수 12, CPU 최소 1.4와 최대 6.2가 일치
+labadmin@<pc>:~$ sudo wc -l /var/log/agent-app/monitor.log
+sudo grep -o ' CPU:[0-9.]*' /var/log/agent-app/monitor.log | cut -d: -f2 | sort -n | sed -n '1p;$p'
+12 /var/log/agent-app/monitor.log
+1.4
+6.2

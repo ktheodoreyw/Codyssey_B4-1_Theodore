@@ -1,0 +1,101 @@
+# 2-3 권한과 ACL 적용 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 여러 줄을 한 번에 붙여 넣은 곳은 명령 뒤에 출력이 이어서 나온다.
+
+## 적용 전: agent-test가 로그 폴더는 볼 수 있고 upload_files에는 못 들어간다 (둘 다 잘못된 상태)
+labadmin@<pc>:~$ sudo -u agent-test ls -la /var/log/agent-app
+sudo -u agent-test ls /home/agent-admin/agent-app/upload_files
+[sudo] password for labadmin:
+total 8
+drwxr-xr-x 2 agent-admin agent-core 4096 Dec 28 08:17 .
+drwxrwxr-x 9 root        syslog     4096 Dec 28 08:17 ..
+ls: cannot access '/home/agent-admin/agent-app/upload_files': Permission denied
+
+## 적용
+labadmin@<pc>:~$ sudo chmod 750 /home/agent-admin/agent-app{,/bin}
+sudo chmod 2770 /home/agent-admin/agent-app/{upload_files,api_keys} /var/log/agent-app
+labadmin@<pc>:~$ sudo setfacl -m g:agent-common:x /home/agent-admin
+labadmin@<pc>:~$ sudo setfacl -d -m g:agent-common:rwx /home/agent-admin/agent-app/upload_files
+sudo setfacl -d -m g:agent-core:rwx /home/agent-admin/agent-app/api_keys /var/log/agent-app
+
+## 적용 후: 권한과 ACL
+labadmin@<pc>:~$ sudo ls -ld /home/agent-admin{,/agent-app{,/upload_files,/api_keys,/bin}} /var/log/agent-app
+sudo getfacl -p /home/agent-admin /home/agent-admin/agent-app/{upload_files,api_keys} /var/log/agent-app
+drwxr-x---+ 3 agent-admin agent-admin  4096 Dec 28 08:17 /home/agent-admin
+drwxr-x---  5 agent-admin agent-common 4096 Dec 28 08:17 /home/agent-admin/agent-app
+drwxrws---+ 2 agent-admin agent-core   4096 Dec 28 08:17 /home/agent-admin/agent-app/api_keys
+drwxr-x---  2 agent-dev   agent-core   4096 Dec 28 08:17 /home/agent-admin/agent-app/bin
+drwxrws---+ 2 agent-admin agent-common 4096 Dec 28 08:17 /home/agent-admin/agent-app/upload_files
+drwxrws---+ 2 agent-admin agent-core   4096 Dec 28 08:17 /var/log/agent-app
+# file: /home/agent-admin
+# owner: agent-admin
+# group: agent-admin
+user::rwx
+group::r-x
+group:agent-common:--x
+mask::r-x
+other::---
+
+# file: /home/agent-admin/agent-app/upload_files
+# owner: agent-admin
+# group: agent-common
+# flags: -s-
+user::rwx
+group::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:group:agent-common:rwx
+default:mask::rwx
+default:other::---
+
+# file: /home/agent-admin/agent-app/api_keys
+# owner: agent-admin
+# group: agent-core
+# flags: -s-
+user::rwx
+group::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:group:agent-core:rwx
+default:mask::rwx
+default:other::---
+
+# file: /var/log/agent-app
+# owner: agent-admin
+# group: agent-core
+# flags: -s-
+user::rwx
+group::rwx
+other::---
+default:user::rwx
+default:group::rwx
+default:group:agent-core:rwx
+default:mask::rwx
+default:other::---
+
+## 허용 시험: agent-test가 만든 파일에 agent-dev가 이어서 쓰고, agent-dev가 로그 폴더에 파일을 만든다 (모두 성공)
+labadmin@<pc>:~$ sudo -u agent-test touch /home/agent-admin/agent-app/upload_files/from-test.txt
+echo 'dev wrote this' | sudo -u agent-dev tee -a /home/agent-admin/agent-app/upload_files/from-test.txt
+sudo -u agent-dev touch /var/log/agent-app/from-dev.txt
+sudo ls -l /home/agent-admin/agent-app/upload_files /var/log/agent-app
+dev wrote this
+/home/agent-admin/agent-app/upload_files:
+total 4
+-rw-rw----+ 1 agent-test agent-common 15 Dec 28 15:27 from-test.txt
+
+/var/log/agent-app:
+total 0
+-rw-rw----+ 1 agent-dev agent-core 0 Dec 28 15:27 from-dev.txt
+
+## 차단 시험: agent-test의 접근 (모두 거부되어야 성공)
+labadmin@<pc>:~$ sudo -u agent-test ls /home/agent-admin/agent-app/api_keys
+sudo -u agent-test ls /var/log/agent-app
+sudo -u agent-test ls /home/agent-admin
+ls: cannot open directory '/home/agent-admin/agent-app/api_keys': Permission denied
+ls: cannot open directory '/var/log/agent-app': Permission denied
+ls: cannot open directory '/home/agent-admin': Permission denied
+
+## 시험 파일 정리
+labadmin@<pc>:~$ sudo rm /home/agent-admin/agent-app/upload_files/from-test.txt /var/log/agent-app/from-dev.txt

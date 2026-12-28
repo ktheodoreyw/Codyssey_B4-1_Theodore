@@ -1,0 +1,7 @@
+# 0-2 systemd와 홈 기본 권한 확인 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+labadmin@<pc>:~$ ps -p 1 -o comm=
+systemd
+labadmin@<pc>:~$ grep ^HOME_MODE /etc/login.defs
+HOME_MODE       0750

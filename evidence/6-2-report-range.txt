@@ -1,0 +1,44 @@
+# 6-2 (보너스 1 선택) 시작·끝 시각을 지정한 통계 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 끝 시각에 초를 적지 않으면 그 1분을 모두 포함한다 (17:33은 17:33:59까지).
+
+## 17:30부터 17:33까지
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/report.sh "2026-12-28 17:30" "2026-12-28 17:33"; echo "exit=$?"
+====== STATISTICS REPORT ======
+[CPU]
+  Average : 3.3%
+  Maximum : 4.2% at 2026-12-28 17:30:03
+  Minimum : 1.9% at 2026-12-28 17:31:02
+[Memory]
+  Average : 20.2%
+  Maximum : 20.3% at 2026-12-28 17:33:02
+  Minimum : 20.1% at 2026-12-28 17:30:03
+[Disk]
+  Average : 1.0%
+  Maximum : 1.0% at 2026-12-28 17:30:03
+  Minimum : 1.0% at 2026-12-28 17:30:03
+[Samples]
+  Data Points: 4 samples
+  Period     : 2026-12-28 17:30:03 ~ 2026-12-28 17:33:02
+exit=0
+
+## 같은 구간의 원본 로그 (CPU 평균 13.1 / 4 = 3.275 -> 3.3)
+labadmin@<pc>:~$ sudo grep -E '^\[2026-12-28 17:3[0-3]:' /var/log/agent-app/monitor.log
+[2026-12-28 17:30:03] PID:5390 CPU:4.2% MEM:20.1% DISK_USED:1%
+[2026-12-28 17:31:02] PID:5390 CPU:1.9% MEM:20.2% DISK_USED:1%
+[2026-12-28 17:32:02] PID:5390 CPU:3.2% MEM:20.2% DISK_USED:1%
+[2026-12-28 17:33:02] PID:5390 CPU:3.8% MEM:20.3% DISK_USED:1%
+
+## 시작 시각만 지정
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/report.sh "2026-12-28 17:35" | tail -n 3
+[Samples]
+  Data Points: 4 samples
+  Period     : 2026-12-28 17:35:03 ~ 2026-12-28 17:38:02
+
+## 잘못된 입력: 없는 날짜, 로그가 없는 구간
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/report.sh "2026-02-31 10:00"; echo "exit=$?"
+sudo -u agent-admin /home/agent-admin/agent-app/bin/report.sh "2027-01-01 00:00"; echo "exit=$?"
+[ERROR] invalid time '2026-02-31 10:00' (use YYYY-MM-DD HH:MM)
+exit=1
+[WARNING] no samples to report
+exit=1

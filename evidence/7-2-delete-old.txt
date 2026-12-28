@@ -1,0 +1,36 @@
+# 7-2 (보너스 2) 30일 지난 아카이브 삭제 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# demo-로 시작하는 파일은 날짜만 과거로 바꾼 시험용이다.
+
+## 7-1에서 나온 find 경고 수정: 스크립트가 /에서 시작하게 함
+labadmin@<pc>:~$ sudo -u agent-dev sed -i '/^ARCHIVE_DIR=/a cd /  # 실행한 위치를 볼 권한이 없어도 find가 경고를 내지 않게 한다' /home/agent-admin/agent-app/bin/log_retention.sh
+labadmin@<pc>:~$ sudo ls -l /home/agent-admin/agent-app/bin/log_retention.sh
+sudo md5sum /home/agent-admin/agent-app/bin/log_retention.sh
+-rwxr-x--- 1 agent-dev agent-core 2046 Dec 28 17:43 /home/agent-admin/agent-app/bin/log_retention.sh
+e8bcfb5bba810cf835a549e1b31ecfc8  /home/agent-admin/agent-app/bin/log_retention.sh
+
+## 29일, 30일, 31일 된 시험용 아카이브 만들기
+labadmin@<pc>:~$ for n in 29 30 31; do
+  f=/var/log/monitor/agent-app/archive/demo-old$n.log.gz
+  echo "demo day $n" | gzip | sudo -u agent-admin tee $f >/dev/null
+  sudo -u agent-admin touch -d "$n days ago" $f
+done
+
+## 실행 전, 실행, 실행 후: 30일과 31일은 삭제되고 29일은 남음. find 경고도 사라짐
+labadmin@<pc>:~$ sudo ls -l /var/log/monitor/agent-app/archive
+sudo -u agent-admin /home/agent-admin/agent-app/bin/log_retention.sh; echo "exit=$?"
+sudo ls -l /var/log/monitor/agent-app/archive
+total 20
+-rw-rw---- 1 agent-admin agent-core 61 Dec 21 17:41 demo-day7-20261221-174139.log.gz
+-rw-rw---- 1 agent-admin agent-core 61 Dec 20 17:41 demo-day8-20261220-174139.log.gz
+-rw-rw-r-- 1 agent-admin agent-core 32 Nov 29 17:43 demo-old29.log.gz
+-rw-rw-r-- 1 agent-admin agent-core 32 Nov 28 17:43 demo-old30.log.gz
+-rw-rw-r-- 1 agent-admin agent-core 32 Nov 27 17:43 demo-old31.log.gz
+[DELETE] /var/log/monitor/agent-app/archive/demo-old31.log.gz
+[DELETE] /var/log/monitor/agent-app/archive/demo-old30.log.gz
+[INFO] archived: 0, deleted: 2
+exit=0
+total 12
+-rw-rw---- 1 agent-admin agent-core 61 Dec 21 17:41 demo-day7-20261221-174139.log.gz
+-rw-rw---- 1 agent-admin agent-core 61 Dec 20 17:41 demo-day8-20261220-174139.log.gz
+-rw-rw-r-- 1 agent-admin agent-core 32 Nov 29 17:43 demo-old29.log.gz

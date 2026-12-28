@@ -1,0 +1,9 @@
+/var/log/agent-app/monitor.log /var/log/agent-app/monitor_error.log {
+    su agent-admin agent-core
+    size 10M
+    rotate 9
+    extension .log
+    missingok
+    notifempty
+    create 0660 agent-admin agent-core
+}

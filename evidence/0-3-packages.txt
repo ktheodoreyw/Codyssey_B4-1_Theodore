@@ -1,0 +1,37 @@
+# 0-3 필요한 패키지 설치 (2026-12-28)
+# 터미널의 실제 출력에서 핵심 줄만 발췌했다. 생략한 곳은 (생략)으로 표시했다. PC 이름은 <pc>로 가렸다.
+
+## 1) 첫 시도: 서버 연결 단계에서 멈춤 (Ctrl+C로 중단)
+labadmin@<pc>:~$ sudo apt update
+0% [Connecting to archive.ubuntu.com] [Connecting to security.ubuntu.com]^C
+
+## 2) 원인 (별도로 조회한 결과 요약)
+# - WSL의 DNS 중계 서버(10.255.255.254)가 archive/security.ubuntu.com의 IPv6(AAAA) 답변을 잘린 채로 돌려줌
+# - IPv4와 IPv6를 함께 조회: 12초가 지나도 답 없음 / IPv4만 조회: 바로 성공
+
+## 3) 해결: apt가 IPv4만 쓰도록 설정
+labadmin@<pc>:~$ echo 'Acquire::ForceIPv4 "true";' | sudo tee /etc/apt/apt.conf.d/99force-ipv4
+Acquire::ForceIPv4 "true";
+labadmin@<pc>:~$ sudo apt update
+Hit:1 http://archive.ubuntu.com/ubuntu jammy InRelease
+Get:2 http://security.ubuntu.com/ubuntu jammy-security InRelease [129 kB]
+(생략)
+Fetched 50.0 MB in 12s (4069 kB/s)
+
+## 4) 설치
+labadmin@<pc>:~$ sudo apt install openssh-server acl
+(생략)
+The following NEW packages will be installed:
+  acl libwrap0 ncurses-term openssh-server openssh-sftp-server ssh-import-id
+The following packages will be upgraded:
+  openssh-client
+1 upgraded, 6 newly installed, 0 to remove and 205 not upgraded.
+(생략)
+
+## 5) 확인
+labadmin@<pc>:~$ dpkg -l openssh-server acl ufw cron logrotate | grep ^ii
+ii  acl            2.3.1-1             amd64        access control list - utilities
+ii  cron           3.0pl1-137ubuntu3   amd64        process scheduling daemon
+ii  logrotate      3.19.0-1ubuntu1.1   amd64        Log rotation utility
+ii  openssh-server 1:8.9p1-3ubuntu0.18 amd64        secure shell (SSH) server, for secure access from remote machines
+ii  ufw            0.36.1-4ubuntu0.1   all          program for managing a Netfilter firewall

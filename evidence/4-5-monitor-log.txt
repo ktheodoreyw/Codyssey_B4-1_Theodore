@@ -1,0 +1,32 @@
+# 4-5 monitor.log 누적 기록 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 지정 형식: [YYYY-MM-DD HH:MM:SS] PID:... CPU:..% MEM:..% DISK_USED:..%
+
+## 세 번 실행 (화면 출력은 마지막 줄만 표시)
+labadmin@<pc>:~$ for i in 1 2 3; do sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh | tail -1; done
+[INFO] Log appended: /var/log/agent-app/monitor.log
+[INFO] Log appended: /var/log/agent-app/monitor.log
+[INFO] Log appended: /var/log/agent-app/monitor.log
+
+## 누적된 로그와 권한 (agent_app.log는 제공 앱이 직접 쓰는 로그)
+labadmin@<pc>:~$ sudo tail /var/log/agent-app/monitor.log
+sudo ls -l /var/log/agent-app
+[2026-12-28 17:22:32] PID:5390 CPU:4.9% MEM:20.1% DISK_USED:1%
+[2026-12-28 17:22:33] PID:5390 CPU:6.2% MEM:20.0% DISK_USED:1%
+[2026-12-28 17:22:34] PID:5390 CPU:3.0% MEM:20.1% DISK_USED:1%
+total 128
+-rw-rw----+ 1 agent-admin agent-core 116426 Dec 28 17:22 agent_app.log
+-rw-rw----+ 1 agent-admin agent-core    189 Dec 28 17:22 monitor.log
+-rw-rw----+ 1 agent-admin agent-core    130 Dec 28 16:52 monitor_error.log
+
+## 형식에 맞지 않는 줄의 수 (0이면 모두 맞음)
+labadmin@<pc>:~$ sudo grep -Evc '^\[[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\] PID:[0-9]+ CPU:[0-9.]+% MEM:[0-9.]+% DISK_USED:[0-9]+%$' /var/log/agent-app/monitor.log
+0
+
+## 비정상 실행은 monitor.log에 쌓이지 않음 (앞뒤 모두 3줄)
+labadmin@<pc>:~$ sudo wc -l /var/log/agent-app/monitor.log
+sudo -u agent-admin env AGENT_PORT=15999 /home/agent-admin/agent-app/bin/monitor.sh | tail -1
+sudo wc -l /var/log/agent-app/monitor.log
+3 /var/log/agent-app/monitor.log
+[ERROR] port 15999 not listening (PID:5390)
+3 /var/log/agent-app/monitor.log

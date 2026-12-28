@@ -1,0 +1,24 @@
+# 3-4 앱을 백그라운드로 실행하고 포트 확인 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 백그라운드 실행 후 로그아웃
+labadmin@<pc>:~$ sudo -iu agent-admin
+agent-admin@<pc>:~$ cd "$AGENT_HOME"
+nohup ./agent-app-linux-x86 >/dev/null 2>&1 </dev/null &
+[1] 5158
+agent-admin@<pc>:~/agent-app$ exit
+logout
+
+## 로그아웃한 뒤에도 실행 중 (5158이 부모, 5159가 자식)
+labadmin@<pc>:~$ ps -eo pid,ppid,user:12,comm | grep agent-app
+   5158     358 agent-admin  agent-app-linux
+   5159    5158 agent-admin  agent-app-linux
+
+## 포트: 자식 프로세스(5159)가 0.0.0.0:15034에서 연결을 기다림
+labadmin@<pc>:~$ sudo ss -tlnp | grep ':15034 '
+LISTEN 0      1             0.0.0.0:15034      0.0.0.0:*    users:(("agent-app-linux",pid=5159,fd=4))
+
+## Windows에서 서버의 가상 네트워크 주소로 TCP 연결 시험 (방화벽을 켠 상태)
+20022 -> connected
+15034 -> connected (1-3 때는 앱이 없어 ConnectionRefused였음)
+9999  -> timeout, 5초 동안 응답 없음 (방화벽이 차단)

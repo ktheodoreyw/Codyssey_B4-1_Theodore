@@ -1,0 +1,25 @@
+# 5-2 cron 매분 실행으로 monitor.log가 자동 증가 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 손대지 않고 2분을 기다린 앞뒤의 줄 수 (6 -> 8)
+labadmin@<pc>:~$ date; sudo wc -l /var/log/agent-app/monitor.log
+sleep 120
+date; sudo wc -l /var/log/agent-app/monitor.log
+Mon Dec 28 17:31:00 KST 2026
+6 /var/log/agent-app/monitor.log
+Mon Dec 28 17:33:00 KST 2026
+8 /var/log/agent-app/monitor.log
+
+## 최근 로그: 1분 간격으로 누적
+labadmin@<pc>:~$ sudo tail -n 5 /var/log/agent-app/monitor.log
+[2026-12-28 17:29:02] PID:5390 CPU:2.9% MEM:20.4% DISK_USED:1%
+[2026-12-28 17:30:03] PID:5390 CPU:4.2% MEM:20.1% DISK_USED:1%
+[2026-12-28 17:31:02] PID:5390 CPU:1.9% MEM:20.2% DISK_USED:1%
+[2026-12-28 17:32:02] PID:5390 CPU:3.2% MEM:20.2% DISK_USED:1%
+[2026-12-28 17:33:02] PID:5390 CPU:3.8% MEM:20.3% DISK_USED:1%
+
+## 같은 시각의 cron 실행 기록
+labadmin@<pc>:~$ grep 'CRON.*agent-admin.*monitor.sh' /var/log/syslog | tail -n 3
+Dec 28 17:31:01 <pc> CRON[6681]: (agent-admin) CMD (/home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1)
+Dec 28 17:32:01 <pc> CRON[6707]: (agent-admin) CMD (/home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1)
+Dec 28 17:33:01 <pc> CRON[6737]: (agent-admin) CMD (/home/agent-admin/agent-app/bin/monitor.sh >/dev/null 2>&1)

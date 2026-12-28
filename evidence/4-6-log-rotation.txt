@@ -1,0 +1,93 @@
+# 4-6 로그 용량 관리: 10MB마다 회전, 총 10개 유지 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+# 현재 파일 1개 + 백업 9개(rotate 9) = 10개
+
+## 규칙 (/etc/logrotate.d/agent-app, 권한 644)
+/var/log/agent-app/monitor.log /var/log/agent-app/monitor_error.log {
+    su agent-admin agent-core
+    size 10M
+    rotate 9
+    extension .log
+    missingok
+    notifempty
+    create 0660 agent-admin agent-core
+}
+
+## 규칙 점검 (-d는 실제로 바꾸지 않음)
+labadmin@<pc>:~$ sudo logrotate -d /etc/logrotate.d/agent-app
+WARNING: logrotate in debug mode does nothing except printing debug messages!  Consider using verbose mode (-v) instead if this is not what you want.
+
+reading config file /etc/logrotate.d/agent-app
+extension is now .log
+Reading state from file: /var/lib/logrotate/status
+state file /var/lib/logrotate/status does not exist
+Allocating hash table for state file, size 64 entries
+
+Handling 1 logs
+
+rotating pattern: /var/log/agent-app/monitor.log /var/log/agent-app/monitor_error.log  10485760 bytes (9 rotations)
+empty log files are not rotated, old logs are removed
+switching euid from 0 to 1001 and egid from 0 to 1002 (pid 6395)
+considering log /var/log/agent-app/monitor.log
+Creating new state
+  Now: 2026-12-28 17:25
+  Last rotated at 2026-12-28 17:00
+  log does not need rotating (log size is below the 'size' threshold)
+considering log /var/log/agent-app/monitor_error.log
+Creating new state
+  Now: 2026-12-28 17:25
+  Last rotated at 2026-12-28 17:00
+  log does not need rotating (log size is below the 'size' threshold)
+switching euid from 1001 to 0 and egid from 1002 to 0 (pid 6395)
+
+## 회전 시연: 실제 로그에 가짜 데이터를 넣지 않으려고, 폴더만 바꾼 같은 규칙을 썼다
+labadmin@<pc>:~$ sudo install -d -m 2770 -o agent-admin -g agent-core /tmp/rotate-demo
+sudo sed 's#/var/log/agent-app#/tmp/rotate-demo#g' /etc/logrotate.d/agent-app | sudo tee /tmp/rotate-demo.conf
+sudo chmod 644 /tmp/rotate-demo.conf
+/tmp/rotate-demo/monitor.log /tmp/rotate-demo/monitor_error.log {
+    su agent-admin agent-core
+    size 10M
+    rotate 9
+    extension .log
+    missingok
+    notifempty
+    create 0660 agent-admin agent-core
+}
+
+### 9MB: 기준보다 작아 회전하지 않음
+labadmin@<pc>:~$ head -c 9M /dev/zero | sudo -u agent-admin tee /tmp/rotate-demo/monitor.log >/dev/null
+sudo logrotate -s /tmp/rotate-demo.state /tmp/rotate-demo.conf
+sudo ls -l /tmp/rotate-demo
+total 9216
+-rw-rw-r-- 1 agent-admin agent-core 9437184 Dec 28 17:26 monitor.log
+
+### 11MB를 열두 번 채우며 회전: 파일은 10개만 남고 가장 오래된 1~3번째는 삭제됨
+labadmin@<pc>:~$ for i in $(seq 1 12); do
+  { echo "round $i"; head -c 11M /dev/zero; } | sudo -u agent-admin tee /tmp/rotate-demo/monitor.log >/dev/null
+  sudo logrotate -s /tmp/rotate-demo.state /tmp/rotate-demo.conf
+done
+labadmin@<pc>:~$ sudo ls -l /tmp/rotate-demo
+sudo ls /tmp/rotate-demo | wc -l
+sudo head -n1 /tmp/rotate-demo/monitor.{1,9}.log
+total 101412
+-rw-rw---- 1 agent-admin agent-core 11534345 Dec 28 17:26 monitor.1.log
+-rw-rw---- 1 agent-admin agent-core 11534345 Dec 28 17:26 monitor.2.log
+-rw-rw---- 1 agent-admin agent-core 11534345 Dec 28 17:26 monitor.3.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.4.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.5.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.6.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.7.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.8.log
+-rw-rw---- 1 agent-admin agent-core 11534344 Dec 28 17:26 monitor.9.log
+-rw-rw---- 1 agent-admin agent-core        0 Dec 28 17:26 monitor.log
+10
+==> /tmp/rotate-demo/monitor.1.log <==
+round 12
+
+==> /tmp/rotate-demo/monitor.9.log <==
+round 4
+
+## 시연 파일 정리, 실제 로그는 그대로 3줄
+labadmin@<pc>:~$ sudo rm -r /tmp/rotate-demo /tmp/rotate-demo.conf /tmp/rotate-demo.state
+sudo wc -l /var/log/agent-app/monitor.log
+3 /var/log/agent-app/monitor.log

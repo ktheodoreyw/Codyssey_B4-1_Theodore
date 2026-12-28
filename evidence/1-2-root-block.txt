@@ -1,0 +1,46 @@
+# 1-2 root 원격 로그인 차단 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## 변경 전
+labadmin@<pc>:~$ sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication)'
+[sudo] password for labadmin:
+permitrootlogin without-password
+passwordauthentication yes
+
+## 설정과 적용
+labadmin@<pc>:~$ printf '%s\n' 'PermitRootLogin no' 'PubkeyAuthentication yes' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' | sudo tee -a /etc/ssh/sshd_config.d/10-codyssey.conf
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+labadmin@<pc>:~$ cat /etc/ssh/sshd_config.d/10-codyssey.conf
+Port 20022
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+labadmin@<pc>:~$ sudo sshd -t && sudo systemctl restart ssh
+
+## 변경 후: 설정값
+labadmin@<pc>:~$ sudo sshd -T | grep -E '^(port|permitrootlogin|passwordauthentication)'
+port 20022
+permitrootlogin no
+passwordauthentication no
+
+## 변경 후: root 접속 거부 (서버 안에서 시도)
+labadmin@<pc>:~$ ssh -p 20022 root@localhost
+The authenticity of host '[localhost]:20022 ([127.0.0.1]:20022)' can't be established.
+ED25519 key fingerprint is SHA256:7IpoOezmZyyipvn9mnde3DNcVIcsMaTHhTZ55Rzu1vw.
+This key is not known by any other names
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '[localhost]:20022' (ED25519) to the list of known hosts.
+root@localhost: Permission denied (publickey).
+
+## 변경 후: root 접속 거부 (Windows에서 시도, 키를 보내지 않음)
+windows> ssh.exe -p 20022 -o ConnectTimeout=8 -o PreferredAuthentications=none -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=NUL -o LogLevel=INFO root@localhost true
+Warning: Permanently added '[localhost]:20022' (ED25519) to the list of known hosts.
+root@localhost: Permission denied (publickey).
+
+# 참고: Ubuntu의 root에는 원래 비밀번호가 없고 등록한 키도 없다.
+# 그래서 접속 거부만으로는 이 설정 때문에 막혔다고 단정할 수 없고,
+# 위의 "permitrootlogin no"가 차단 설정의 직접 증거다.

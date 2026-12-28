@@ -1,0 +1,62 @@
+# 4-3 방화벽 상태 점검과 최소 권한 sudo 규칙 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다.
+
+## sudo 규칙: 문법 검사 후 설치 (agent-core 그룹에 조회 명령 하나만 허용)
+labadmin@<pc>:~$ echo '%agent-core ALL=(root) NOPASSWD: /usr/sbin/ufw status' > /tmp/agent-monitor
+sudo visudo -cf /tmp/agent-monitor
+/tmp/agent-monitor: parsed OK
+labadmin@<pc>:~$ sudo install -m 440 -o root -g root /tmp/agent-monitor /etc/sudoers.d/agent-monitor
+rm /tmp/agent-monitor
+sudo ls -l /etc/sudoers.d/agent-monitor
+-r--r----- 1 root root 54 Dec 28 17:01 /etc/sudoers.d/agent-monitor
+
+## 허용 범위 시험: agent-admin의 조회만 성공, agent-dev의 끄기와 agent-test의 조회는 거부
+labadmin@<pc>:~$ sudo -u agent-admin sudo -n /usr/sbin/ufw status
+sudo -u agent-dev sudo -n /usr/sbin/ufw disable
+sudo -u agent-test sudo -n /usr/sbin/ufw status
+Status: active
+
+To                         Action      From
+--                         ------      ----
+20022/tcp                  ALLOW       Anywhere
+15034/tcp                  ALLOW       Anywhere
+20022/tcp (v6)             ALLOW       Anywhere (v6)
+15034/tcp (v6)             ALLOW       Anywhere (v6)
+
+sudo: a password is required
+sudo: a password is required
+
+## 방화벽이 켜져 있을 때
+labadmin@<pc>:~$ sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+Checking firewall (ufw)... [OK]
+exit=0
+
+## 방화벽을 잠시 껐을 때: 경고만 출력하고 exit 0, 이어서 바로 다시 켬
+labadmin@<pc>:~$ sudo ufw disable
+sudo -u agent-admin /home/agent-admin/agent-app/bin/monitor.sh; echo "exit=$?"
+sudo ufw enable
+Firewall stopped and disabled on system startup
+====== SYSTEM MONITOR RESULT ======
+
+[HEALTH CHECK]
+Checking process 'agent-app-linux'... [OK] (PID: 5390)
+Checking port 15034... [OK]
+[WARNING] firewall (ufw) is inactive or could not be checked
+exit=0
+Firewall is active and enabled on system startup
+
+## 다시 켜진 상태 확인
+labadmin@<pc>:~$ sudo ufw status
+Status: active
+
+To                         Action      From
+--                         ------      ----
+20022/tcp                  ALLOW       Anywhere
+15034/tcp                  ALLOW       Anywhere
+20022/tcp (v6)             ALLOW       Anywhere (v6)
+15034/tcp (v6)             ALLOW       Anywhere (v6)

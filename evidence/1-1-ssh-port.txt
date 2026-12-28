@@ -1,0 +1,26 @@
+# 1-1 SSH 포트를 20022로 변경 (2026-12-28)
+# 터미널의 실제 출력. PC 이름은 <pc>로 가렸다. 출력 사이의 빈 줄은 뺐다.
+
+## 변경 전
+labadmin@<pc>:~$ sudo ss -tlnp | grep sshd
+LISTEN 0      128           0.0.0.0:22        0.0.0.0:*    users:(("sshd",pid=1880,fd=3))
+LISTEN 0      128              [::]:22           [::]:*    users:(("sshd",pid=1880,fd=4))
+
+## 설정과 적용
+labadmin@<pc>:~$ echo 'Port 20022' | sudo tee /etc/ssh/sshd_config.d/10-codyssey.conf
+Port 20022
+labadmin@<pc>:~$ sudo sshd -t
+labadmin@<pc>:~$ sudo systemctl restart ssh
+
+## 변경 후: 설정값
+labadmin@<pc>:~$ sudo sshd -T | grep ^port
+port 20022
+
+## 변경 후: 실제로 열린 포트
+labadmin@<pc>:~$ sudo ss -tlnp | grep sshd
+LISTEN 0      128           0.0.0.0:20022      0.0.0.0:*    users:(("sshd",pid=1990,fd=3))
+LISTEN 0      128              [::]:20022         [::]:*    users:(("sshd",pid=1990,fd=4))
+
+## Windows에서 접속 가능 여부 (TCP 연결 시험)
+windows -> localhost:20022 open=True
+windows -> localhost:22 open=False
